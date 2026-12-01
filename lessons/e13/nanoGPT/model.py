@@ -22,10 +22,12 @@ class LayerNorm(nn.Module):
         super().__init__()
         self.weight = nn.Parameter(torch.ones(ndim)) # torch.ones will initialize a Tensor at the length of ndim with its values are all 1
         self.bias = nn.Parameter(torch.zeros(ndim)) if bias else None
+        # Layernorm will operate on the feature channels of the input, if the size if input is [B,T,C], the weight and bias will operate on the C dimensions, and layernorm will caculate B*T times
 
     def forward(self, input):
         return F.layer_norm(input, self.weight.shape, self.weight, self.bias, 1e-5)
-    # F.layer_norm takes 5 parameters: (input, normalized_shape, weight, bias, eps), for normalized_shape, if we pass in (10, 768) (assume that the shape of input is [2, 10, 768]), layer_norm's caculation(E, Var, etc.) will be used on the last 2 dim, that is 10*768
+    # F.layer_norm takes 5 parameters: (input, normalized_shape, weight, bias, eps), for normalized_shape, if we pass in (10, 768) (assume that the shape of input is [2, 10, 768]), layer_norm's caculation(E, Var, etc.) will be used on the last 2 dim, that is 10*768, and there will be 2 avg and var
+    # But here, the weight's shape we pass in is 1 dimension, e.g. (768,), so assume that the input's shape is [2,10,768], layer_norm's caculation will be used on the last 1 dim, the weight and bias will be used on the last 1 dim, there will be 2*10 avg and var
 
 class CausalSelfAttention(nn.Module):
 
