@@ -35,13 +35,13 @@ class CasualSelfAttention(nn.Module):
         q = q.view(B, T, self.n_head, C // self.n_head).transpose(1, 2) # [B, T, nh, hs] -> [B, nh, T, hs]
         k = k.view(B, T, self.n_head, C // self.n_head).transpose(1, 2)
         v = v.view(B, T, self.n_head, C // self.n_head).transpose(1, 2)
-        att = (q @ k.transpose(-2, -1)) / (1.0 / math.sqrt(k.size(-1)))
+        att = (q @ k.transpose(-2, -1)) / (1.0 * math.sqrt(k.size(-1)))
         att = att.masked_fill(self.bias[:, :, :T, :T] == 0, float("-inf"))
         att = F.softmax(att, dim=-1)
         att = self.attn_dropout(att)
         y = att @ v
-        y = y.transpose(1, 2).view(B, T, C)
-        y = self.resid_dropout(self.proj(y))
+        y = y.transpose(1, 2).contiguous().view(B, T, C)
+        y = self.resid_dropout(self.c_proj(y))
 
         return y
 
@@ -96,7 +96,7 @@ class GPT(nn.Module):
             wte = nn.Embedding(config.vocab_size, config.n_embed),
             wpe = nn.Embedding(config.block_size, config.n_embed),
             drop = nn.Dropout(config.dropout),
-            h = nn.ModuleList([Block(config) for _ in range(config.n_layers)]),
+            h = nn.ModuleList([Block(config) for _ in range(config.n_layer)]),
             ln_f = LayerNorm(config.n_embed, config.bias),
         ))
         self.lm_head = nn.Linear(config.n_embed, config.vocab_size, bias = False)
@@ -105,22 +105,23 @@ class GPT(nn.Module):
         print("number of parameters: %.2fM" % (self.get_num_params()/1e6,))
 
     def get_num_params(self, non_embedding = True):
-        n_params = sum(p.numel for p in self.parameters())
+        n_params = sum(p.numel() for p in self.parameters())
         if non_embedding:
             n_params -= self.transformer.wpe.weight.numel()
         return n_params
 
-    def _init_weight(self, module):
+    def _init_weights(self, module):
         if isinstance(module, nn.Linear):
             torch.nn.init.normal_(module.weight, mean = 0.0, std = 0.2)
             if module.bias is not None:
                 torch.nn.init.zeros_(module.bias)
         elif isinstance(module, nn.Embedding):
-            torch.nn.init.normal_(module.weight, mean=0.0, std=0.2)
+            torch.nn.init.normal_(module.weight, mean=0.0, std=0.02)
 
     def forward(self, idx, targets=None):
         device = idx.device
         b, t = idx.size()
+        # b,t = batches, token_size
         assert t <= self.config.block_size, f"Config forward sequence of length {t}, block size if only {self.config.block_size}"
         pos = torch.arange(0, t, dtype=torch.long, device=device)
 
@@ -166,6 +167,7 @@ class GPT(nn.Module):
 
         return optimizer
 
+    @torch.no_grad()
     def generate(self, idx, max_new_tokens, temperature = 1.0, top_k=None):
         for _ in range(max_new_tokens):
             idx_cond = idx if idx.size(1) <= self.config.block_size else idx[:, -self.config.block_size:]

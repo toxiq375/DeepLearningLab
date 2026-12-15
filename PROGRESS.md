@@ -62,12 +62,12 @@
 
 | 字段 | 当前内容 |
 |---|---|
-| 当前主要课程 | E13 — 对照 nanoGPT 追踪数据流与因果注意力 |
-| 实际作业 | E09–E12现有整合代码 `lessons/e09_12/`；E13建议 `lessons/e13/`；D08 CUDA最终复核仍待做 |
-| 作业状态 | E13 `EXPLAINED`；E11–E12 基础生成与保存恢复范围 `PASSED`，温度/top-k/困惑度未实现；E01–E10 `PASSED`；D08 `IN_PROGRESS` |
-| 通过验收的课次 | `C01`、`C02`、`C03`、`C04`、`C05`、`C06`、`C07`、`C08`、`C09`、`C10`、`C11`、`D01`、`D02`、`D03`、`D04`、`D05`、`D06`、`D07`、`D09`、`D10`、`E01`、`E02`、`E03`、`E04`、`E05`、`E06`、`E07`、`E08`、`E09`、`E10`、`E11`、`E12`（E11–E12仅基础生成/保存恢复范围；不等同于所有内容均已实践或无提示熟练） |
-| 当前里程碑 | E01–E12核心范围通过；E13已讲解；P-E综合验收尚未完成；D08最终CUDA复核待做，P-D未整体验收 |
-| 下一个最小动作 | 查看nanoGPT数据窗口和GPT.forward，对照自己 `lessons/e09_12/` 的窗口及模型，记录输入/目标与logits的Shape |
+| 当前主要课程 | E13 已通过 — 待选 P-E 综合收口或进入阶段 F（VAE / 生成建模） |
+| 实际作业 | E13 `lessons/e13/`（`nanoGPT/` 注释、`*_imitation.py`、`compare_sdpa.py`）；E09–E12 `lessons/e09_12/`（含 `review/`）；D08 CUDA最终复核仍待做 |
+| 作业状态 | E13 `PASSED`（源码对照与多头vs SDPA数值对齐）；E11–E12 基础生成与保存恢复范围 `PASSED`（temperature/top-k未验收）；E01–E10 `PASSED`；D08 `IN_PROGRESS` |
+| 通过验收的课次 | `C01`、`C02`、`C03`、`C04`、`C05`、`C06`、`C07`、`C08`、`C09`、`C10`、`C11`、`D01`、`D02`、`D03`、`D04`、`D05`、`D06`、`D07`、`D09`、`D10`、`E01`、`E02`、`E03`、`E04`、`E05`、`E06`、`E07`、`E08`、`E09`、`E10`、`E11`、`E12`、`E13`（E11–E12仅基础生成/保存恢复范围；不等同于所有内容均已实践或无提示熟练） |
+| 当前里程碑 | E01–E13核心范围通过（Transformer/mini-GPT核心算法链路完成）；P-E综合验收尚未完成；D08最终CUDA复核待做，P-D未整体验收 |
+| 下一个最小动作 | 确认路线：做P-E综合收口（补temperature/top-k、核心单元测试与关键原理问答），或直接开启阶段F（F01–F03生成建模与VAE） |
 
 **目录迁移说明（2026-10-23）**：当前路径已更新为 `lessons/<课程ID>/`，运行产物进入各课 `outputs/`；历史Session中的旧路径保留，见 `lessons/INDEX.md` 对照。本次仅进行文件/路径与静态检查，不改变已有验收结论。
 
@@ -89,6 +89,8 @@
 - 2026-10-17 学生补充：任务布置应提供明确实现框架，按依赖顺序逐块列出目的、输入输出（Shape/dtype/device）、操作步骤、API 参数/返回值/副作用和使用位置、核心自查点；配合主流程伪代码及必要接口/记录字段，指出当前第一步。函数化为可选组织方式，不代写完整答案，不降低难度或追加验收门槛。已同步到 AGENTS.md 与 LEARNING_PLAN.md。
 
 ### 尚未完整验收的内容
+
+- Session107通过E13核心范围：学生完成nanoGPT `model.py`/`train.py`/`sample.py` 单卡部分精读注释与 `compare_sdpa.py` 手写多头vs官方SDPA对齐；因工作区目录改名，导师无法直接调用终端运行，最终运行输出（最大绝对差1.1920928955078125e-07、Allclose True）据学生终端报告记录，代码内容经导师逐行静态核查。`*_imitation.py` 存在未修复的拼写与缩放/top-k符号Bug（留作可选练习修正）；E11–E12尚未验收temperature/top-k；P-E综合收口与D08 CUDA复核仍待做。
 
 - Session106讲解E13：对照nanoGPT数据、GPT/Block、训练和采样流程，并用自己单头对比PyTorch因果SDPA；学生尚无该主题作业证据。E11–E12未实现temperature/top-k和perplexity；独立推理脚本从仓库根目录启动会找错相对路径。重复语料验证不证明真实泛化，D08 CUDA复核仍独立待做。
 
@@ -157,6 +159,8 @@
 ## 5. 掌握证据与待补修点
 
 ### 已验收
+
+- E13（Session107）：学生在 `lessons/e13/nanoGPT/` 完成 `model.py`、`train.py`、`sample.py`（按单卡范围忽略DDP）源码理解注释并经导师核查（仅少量术语与细节经导师修正），另写模仿脚本 `model_imitation.py`、`train_imitation.py`（已指出若干拼写与数学Bug）。随后学生独立编写 `lessons/e13/compare_sdpa.py`（经导师多轮静态检查与提示修正），实例化 `GPTConfig(block_size=8, n_head=2, n_embed=16, dropout=0.0, bias=True)`，用 `load_state_dict(..., strict=False)` 与 `assert len(res.missing_keys) == 0` 对齐手写多头 `MultiHeadAttention` 与 `FlashAttention`（`F.scaled_dot_product_attention(..., attn_mask=None, is_causal=True)`）权重，在 `eval()` + `torch.no_grad()` 下验证 `[2,4,16]` 形状、`torch.isfinite(...).all()` 与数值一致。学生本地运行报告最大绝对差 `1.1920928955078125e-07`、`Allclose` 为 `True`（因会话绑定旧路径 `learning_projects` 导致导师终端未能直接执行）。不据此声称DDP多卡、`_imitation.py` 运行或P-E综合项目已通过。
 
 - E11–E12（Session106，基础范围）：学生整合代码 `lessons/e09_12/` 临时副本在dllab CPU单线程完整运行1000次训练、保存/加载与20步生成；初始loss 2.387812、最终0.049917、验证0.052908，保存前后验证logits的学生allclose断言通过。导师额外观察20次前向均取最近8个token，逐步反馈正确，输出长度28、前缀和字符ID合法；独立推理脚本从课程目录启动成功，从仓库根目录启动因相对路径找不到文件。未实现temperature、top-k或困惑度；原任务有框架提示，此次按学生聚焦主题的要求验收基础范围，不声称上述功能通过。
 
@@ -1226,6 +1230,25 @@
 - **验收边界**：按学生聚焦主题要求E11–E12基础生成及保存恢复范围PASSED；temperature、top-k、困惑度尚未实现或验收，不等同于完整练习均已实践。用户先前获得具体框架提示。独立推理路径为改进项，建议和main一样基于脚本路径；此前课要求保留但不作为这次核心通过阻碍。原gitignore忽略pt，跨设备需重新生成或自行选择持久化途径；未验证CUDA或P-E综合项目。
 - **下一课**：E13讲从字符prepare→train.get_batch→GPT.forward/Block→CE与训练→generate/sample对照学生实现，浏览上游源码；本地nanoGPT目录为空，提供上游链接不克隆。学生在 `lessons/e13/` 自己记录简短对照并编写一个小观察：复用自有单头Q/K/V，在相同输入和权重下比较手写输出与 `F.scaled_dot_product_attention(is_causal=True,dropout_p=0.0)`，关注shape/数值容差。详见LEARNING_PLAN。E13 EXPLAINED，尚无学生作业证据；先对照窗口及GPT.forward。
 - **环境/Git**：查阅nanoGPT官方model/train/prepare/sample原文及本地 `docs/RESOURCE_MAP.md`；未修改用户算法、依赖、checkpoint或nanoGPT目录，未pull/push；D08 CUDA待补。
+
+### Session 107 — 2026-12-15（E13源码精读核对与手写多头vs SDPA对照验收通过）
+
+- **课程 ID/主题**：E13 — nanoGPT 源码对照与因果注意力（含多头手写 vs 官方 SDPA 对齐）
+- **本次目标**：核查学生对 `nanoGPT` 核心代码的理解注释与模仿脚本，完成并验证 `lessons/e13/compare_sdpa.py`。
+- **学生亲手写/改的文件**：
+  - `lessons/e13/nanoGPT/model.py`、`train.py`、`sample.py`（单卡范围理解注释，经 `E13 part1`–`part9` 提交）
+  - `lessons/e13/nanoGPT/model_imitation.py`、`train_imitation.py`（模仿编写练习）
+  - `lessons/e13/compare_sdpa.py`（手写 `MultiHeadAttention` 与 `FlashAttention` 权重对齐及等价性测试）
+- **关键理解（有证据）**：
+  - 准确理解 `F.layer_norm` 的 `normalized_shape`、`crop_block_size` 中 `nn.Parameter` 与 `register_buffer` 的区别、`getattr` 与 `list(state_dict.items())`、以及 `generate` 阶段仅取最后位置 `logits` 的维度变化；导师仅纠正 `top_k` 防越界方向、`.contiguous()` 步长含义、`warmup_iters` 初始化对象、微批次/序列数及 `unscale_` 对象等少量细节。
+  - 主动提出直接用 4D 多头实现与 `F.scaled_dot_product_attention` 对齐，并在提示下修正 `register_buffer` 返回值外接 `.view()`、除法 `//`、`k/v` 转置、`masked_fill` 接返回值、`is_causal=True` 参数与 `load_state_dict(..., strict=False)` + `assert` 校验。
+- **运行命令与结果**：
+  - 因工作区目录已改名为 `/storage/learning-projects/DeepLearningLab`（本会话终端仍绑定旧路径 `learning_projects`），导师未能在终端直接运行；经逐行静态核查 `compare_sdpa.py`（1–96 行）后，学生在本地运行 `python compare_sdpa.py` 并报告输出：`The maxium abs  difference between 2 model is 1.1920928955078125e-07`、`Allclose between 2 model is True`。
+- **验收结论**：`PASSED`（E13 核心范围通过：单卡范围 nanoGPT 数据流/模型/训练/采样对照与手写多头 vs 官方 SDPA 数值对齐已确认；E01–E13 Transformer 核心算法链路完成）。
+- **仍有困惑 / Bug**：`model_imitation.py`（如缩放符号写成 `/ (1.0 / math.sqrt(...))`、`-float("-inf")` 等）与 `train_imitation.py`（键名拼写、漏括号、`best_val_loss` 缺失等）此前已指出 Bug，尚未运行修复；`E11–E12` 的 `temperature` / `top-k` 尚未在旧验收范围补验；`P-E` 综合测试与 `D08` CUDA 复核独立待做。
+- **下次复习问题（1–3）**：（可选，进入 `P-E` 时核对）为什么 `MultiHeadAttention` 手写分支与 `scaled_dot_product_attention` 之间必须先关闭/置零 dropout 才能对比 `allclose`？
+- **下一项最小任务**：选择下一站——（A）做 `P-E` 轻量综合收口（补 `temperature`/`top-k`、核心单元测试与原理简答），或（B）直接开启阶段 F 第一课（`F01–F03`：生成建模视角与 Autoencoder / VAE）。
+- **环境变更 / Git commit（如有）**：仅导师更新 `PROGRESS.md`；未修改学生源码、依赖或执行 Git 同步；建议新会话使用重命名后的 `/storage/learning-projects/DeepLearningLab` 工作区。
 
 ## 7. 后续 Session 模板（复制本段追加，不要覆盖历史）
 

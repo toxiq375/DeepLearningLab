@@ -55,7 +55,7 @@ device = 'cuda'
 dtype = 'bfloat16' if torch.cuda.is_bf16_supported() else 'float16'
 compile = True
 
-config_keys = [k for k,v in globals.items() if not k.startswith('_') and isinstance(v, (int, float, str, bool))]
+config_keys = [k for k,v in globals().items() if not k.startswith('_') and isinstance(v, (int, float, str, bool))]
 exec(open('configurator.py').read()) # open() -> open the .py program -> .read() -> get the strings inside the opened .py program -> exec() -> execute the strings read by .read() inside the .py file
 config = {k: globals()[k] for k in config_keys}
 
@@ -102,13 +102,13 @@ meta_vocab_size = None
 if os.path.exists(meta_path):
     with open(meta_path, 'rb') as f:
         meta = pickle.load(f)
-    meta_vocab_size = meta["meta_vocab_size"]
+    meta_vocab_size = meta["vocab_size"]
     print(f"Found vocab_size = {meta_vocab_size} (inside {meta_path})")
 
 model_args = dict(
-    n_layers = n_layers,
-    n_heads = n_heads,
-    e_embed = n_embed,
+    n_layer = n_layers,
+    n_head = n_heads,
+    n_embed = n_embed,
     block_size = block_size,
     bias = bias,
     vocab_size = None,
@@ -230,7 +230,8 @@ while True: # Training loops
                     "model": raw_model.state_dict(),
                     "optimizer": optimizer.state_dict(),
                     "model_args": model_args,
-                    "iter_num": iter_num
+                    "iter_num": iter_num,
+                    "best_val_loss": best_val_loss,
                 }
                 print(f"saving checkpoint to {out_dir}")
                 torch.save(checkpoint, os.path.join(out_dir, "ckpt.pt"))
@@ -252,7 +253,7 @@ while True: # Training loops
     scaler.update()
     optimizer.zero_grad(set_to_none=True)
 
-    t1 = time.time
+    t1 = time.time()
     dt = t1 - t0
     t0 = t1
     if iter_num % log_interval == 0 and master_process:
